@@ -4,6 +4,7 @@ import java.util.Arrays;
 import java.util.List;
 
 import com.neobank.user.repository.UserRepository;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -21,22 +22,25 @@ public class SecurityConfig {
     private final JwtProvider jwtProvider;
     private final RefreshTokenService refreshTokenService;
     private final UserRepository userRepository;
+    private final String allowedOrigins;
 
     public SecurityConfig(JwtProvider jwtProvider,
                           RefreshTokenService refreshTokenService,
-                          UserRepository userRepository) {
+                          UserRepository userRepository,
+                          @Value("${app.cors.allowed-origins}") String allowedOrigins) {
         this.jwtProvider = jwtProvider;
         this.refreshTokenService = refreshTokenService;
         this.userRepository = userRepository;
+        this.allowedOrigins = allowedOrigins;
     }
 
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(Arrays.asList(
-            "http://localhost:3000",
-            "http://127.0.0.1:3000"
-        ));
+        configuration.setAllowedOrigins(Arrays.stream(allowedOrigins.split(","))
+                .map(String::trim)
+                .filter(origin -> !origin.isEmpty())
+                .toList());
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("*"));
         configuration.setAllowCredentials(true);
@@ -62,7 +66,10 @@ public class SecurityConfig {
                         "/auth/**",
                         "/webhooks/**",
                         "/docs/**",
-                        "/actuator/health"
+                        "/actuator/health",
+                        "/actuator/health/**",
+                        "/livez",
+                        "/readyz"
                 ).permitAll()
                 .requestMatchers("/admin/**").hasRole("ADMIN")
                 .anyRequest().authenticated()

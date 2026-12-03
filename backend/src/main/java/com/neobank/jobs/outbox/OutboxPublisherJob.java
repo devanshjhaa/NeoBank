@@ -108,15 +108,8 @@ public class OutboxPublisherJob {
         switch (type) {
             case "TOPUP_COMPLETED" -> notificationService.topupSuccess(email, user.getPhone(), amount);
             case "TRANSFER_COMPLETED" -> notificationService.transferSent(email, amount);
-            case "PAYOUT_REQUESTED" -> notificationService.payoutRequested(email, amount);
-            case "PAYOUT_COMPLETED" -> {
-                String result = extractString(payload, "result");
-                if ("SUCCESS".equals(result)) {
-                    notificationService.payoutSuccess(email, amount);
-                } else {
-                    notificationService.payoutFailed(email, amount);
-                }
-            }
+            case "PAYOUT_REQUESTED", "PAYOUT_COMPLETED" ->
+                    log.warn("Ignoring legacy payout notification event type={}", type);
             default -> log.warn("Unknown event type: {}", type);
         }
     }

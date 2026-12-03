@@ -1,5 +1,5 @@
 # Build
-FROM eclipse-temurin:21-jdk AS builder
+FROM eclipse-temurin:25-jdk AS builder
 WORKDIR /app
 
 COPY mvnw mvnw.cmd ./
@@ -11,7 +11,7 @@ COPY src src
 RUN ./mvnw package -DskipTests -B
 
 # Runtime
-FROM eclipse-temurin:21-jre
+FROM eclipse-temurin:25-jre
 WORKDIR /app
 
 RUN groupadd --system neobank && useradd --system --gid neobank neobank

@@ -1,12 +1,10 @@
 ﻿"use client";
 
-import { useState, useEffect, useMemo, useCallback } from "react";
-import { useRouter } from "next/navigation";
-import { premiumApi, userApi, transactionApi } from "@/lib/api";
+import { useState, useEffect, useMemo } from "react";
+import { userApi, transactionApi } from "@/lib/api";
 import type { LedgerEntryResponse, UserProfileResponse } from "@/lib/api";
 import { formatCurrency } from "@/lib/utils";
 import { motion } from "framer-motion";
-import { toast } from "sonner";
 import {
   XAxis,
   YAxis,
@@ -21,12 +19,6 @@ import {
   Area,
   AreaChart,
 } from "recharts";
-
-declare global {
-  interface Window {
-    Razorpay: new (options: Record<string, unknown>) => { open: () => void };
-  }
-}
 
 const TYPE_COLORS: Record<string, string> = {
   TOPUP: "#10b981",
@@ -72,7 +64,7 @@ const benefits = [
   {
     icon: "M23 6L13.5 15.5 8.5 10.5 1 18M17 6h6v6",
     title: "Higher Limits",
-    description: "Enjoy increased transaction and payout limits",
+    description: "Enjoy increased transaction limits",
     color: "text-blue-600",
     bg: "bg-blue-50 dark:bg-blue-950/40",
   },
@@ -92,7 +84,7 @@ const benefits = [
   },
 ];
 
-function UpgradeCTA({ onUpgrade, isUpgrading }: { onUpgrade: () => void; isUpgrading: boolean }) {
+function UpgradeCTA() {
   return (
     <div className="space-y-8 max-w-3xl mx-auto">
       <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="text-center">
@@ -104,17 +96,14 @@ function UpgradeCTA({ onUpgrade, isUpgrading }: { onUpgrade: () => void; isUpgra
         </div>
         <h1 className="text-[26px] font-bold text-slate-900 dark:text-white tracking-tight">Upgrade to Premium</h1>
         <p className="text-[14px] text-slate-500 dark:text-slate-400 mt-1.5 max-w-md mx-auto">
-          Unlock powerful analytics, higher limits, and zero fees on all transactions
+          Premium purchases are temporarily unavailable while secure payment verification is being set up.
         </p>
       </motion.div>
 
       <motion.div custom={1} variants={fadeUp} initial="hidden" animate="visible" className="bg-white dark:bg-[#0f1629] rounded-2xl border border-slate-200/60 dark:border-slate-800/80 overflow-hidden shadow-sm max-w-md mx-auto">
         <div className="bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-700 p-8 text-center">
-          <div className="flex items-baseline justify-center gap-1.5">
-            <span className="text-5xl font-bold text-white tracking-tight">{"\u20B9"}299</span>
-            <span className="text-blue-200 text-[14px] font-medium">/one-time</span>
-          </div>
-          <p className="text-blue-100 text-[13px] mt-2">Lifetime premium access {"\u2014"} pay once, enjoy forever</p>
+          <p className="text-blue-100 text-[14px] font-semibold">Purchases paused</p>
+          <p className="text-blue-100 text-[13px] mt-2">No payment can be confirmed through this page right now.</p>
         </div>
 
         <div className="p-6 space-y-6">
@@ -132,17 +121,11 @@ function UpgradeCTA({ onUpgrade, isUpgrading }: { onUpgrade: () => void; isUpgra
           </ul>
 
           <button
-            onClick={onUpgrade}
-            disabled={isUpgrading}
-            className="w-full h-12 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[14px] font-semibold transition-all shadow-sm shadow-blue-600/20 disabled:opacity-50 flex items-center justify-center gap-2"
+            type="button"
+            disabled
+            className="w-full h-12 rounded-xl bg-slate-400 text-white text-[14px] font-semibold cursor-not-allowed opacity-70"
           >
-            {isUpgrading && (
-              <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-              </svg>
-            )}
-            Upgrade to Premium
+            Temporarily unavailable
           </button>
         </div>
       </motion.div>
@@ -442,24 +425,9 @@ function PremiumAnalytics({ profile, ledger }: { profile: UserProfileResponse; l
 }
 
 export default function PremiumPage() {
-  const router = useRouter();
-  const [isUpgrading, setIsUpgrading] = useState(false);
   const [profile, setProfile] = useState<UserProfileResponse | null>(null);
   const [ledger, setLedger] = useState<LedgerEntryResponse[]>([]);
   const [loading, setLoading] = useState(true);
-  const [razorpayReady, setRazorpayReady] = useState(false);
-
-  useEffect(() => {
-    if (document.querySelector('script[src*="razorpay"]')) {
-      setRazorpayReady(true);
-      return;
-    }
-    const script = document.createElement("script");
-    script.src = "https://checkout.razorpay.com/v1/checkout.js";
-    script.async = true;
-    script.onload = () => setRazorpayReady(true);
-    document.body.appendChild(script);
-  }, []);
 
   useEffect(() => {
     Promise.all([userApi.getMe(), transactionApi.getHistory()])
@@ -470,45 +438,6 @@ export default function PremiumPage() {
       .catch(() => {})
       .finally(() => setLoading(false));
   }, []);
-
-  const handleUpgrade = useCallback(() => {
-    if (!razorpayReady || !window.Razorpay) {
-      toast.error("Payment gateway is still loading. Please wait.");
-      return;
-    }
-    setIsUpgrading(true);
-
-    const options: Record<string, unknown> = {
-      key: "rzp_test_SIu1PYqOQfxM0K",
-      amount: 29900,
-      currency: "INR",
-      name: "NeoBank",
-      description: "Premium Upgrade \u2014 Lifetime Access",
-      handler: async (response: { razorpay_payment_id: string }) => {
-        try {
-          await premiumApi.upgrade();
-          toast.success("Welcome to Premium!", {
-            description: `Payment ${response.razorpay_payment_id} confirmed. Your account has been upgraded.`,
-          });
-          router.push("/dashboard");
-        } catch (error: unknown) {
-          const apiError = error as { message?: string };
-          toast.error("Upgrade failed", {
-            description: apiError.message || "Payment was captured but upgrade failed. Contact support.",
-          });
-        } finally {
-          setIsUpgrading(false);
-        }
-      },
-      modal: {
-        ondismiss: () => setIsUpgrading(false),
-      },
-      theme: { color: "#2563eb" },
-    };
-
-    const rzp = new window.Razorpay(options);
-    rzp.open();
-  }, [razorpayReady, router]);
 
   if (loading) {
     return (
@@ -525,5 +454,5 @@ export default function PremiumPage() {
     return <PremiumAnalytics profile={profile} ledger={ledger} />;
   }
 
-  return <UpgradeCTA onUpgrade={handleUpgrade} isUpgrading={isUpgrading} />;
+  return <UpgradeCTA />;
 }

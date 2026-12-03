@@ -64,8 +64,9 @@ public class TransferService {
 
             tx.markProcessing();
 
-            Long senderWalletId = walletService.debitWallet(senderId, amount);
-            Long receiverWalletId = walletService.creditWallet(receiverId, amount);
+            walletService.transferWallets(senderId, receiverId, amount, idempotencyKey);
+            Long senderWalletId = walletService.getByUserId(senderId).getId();
+            Long receiverWalletId = walletService.getByUserId(receiverId).getId();
 
             String ref = UUID.randomUUID().toString();
 

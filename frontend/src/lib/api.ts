@@ -111,14 +111,6 @@ export interface TransferResponse {
   createdAt: string;
 }
 
-export interface TopupResponse {
-  topupId: number;
-  amount: number;
-  status: string;
-  gatewayRef: string;
-  createdAt: string;
-}
-
 export interface PayoutResponse {
   payoutId: number;
   amount: number;
@@ -252,18 +244,6 @@ export const transactionApi = {
 };
 
 /* ------------------------------------------------------------------ */
-/*  Topup                                                              */
-/* ------------------------------------------------------------------ */
-
-export const topupApi = {
-  confirm: (data: { amount: number; idempotencyKey: string; gatewayRef: string }) =>
-    request<TopupResponse>("/topup/confirm", {
-      method: "POST",
-      body: JSON.stringify(data),
-    }),
-};
-
-/* ------------------------------------------------------------------ */
 /*  Transfer                                                           */
 /* ------------------------------------------------------------------ */
 
@@ -307,13 +287,6 @@ export const bankAccountApi = {
 /* ------------------------------------------------------------------ */
 /*  Premium                                                            */
 /* ------------------------------------------------------------------ */
-
-export const premiumApi = {
-  upgrade: () =>
-    request<void>("/premium/upgrade", {
-      method: "POST",
-    }),
-};
 
 /* ------------------------------------------------------------------ */
 /*  Admin                                                              */

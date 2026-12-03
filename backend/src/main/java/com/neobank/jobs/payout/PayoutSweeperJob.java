@@ -33,8 +33,8 @@ public class PayoutSweeperJob {
         List<Payout> stuck = payoutRepository.findStuckProcessing(cutoff);
 
         for (Payout p : stuck) {
-            log.warn("Sweeping stuck payout id={}", p.getId());
-            payoutService.confirmFailure(p.getId());
+            log.warn("Marking timed-out payout id={} as UNKNOWN; funds remain debited", p.getId());
+            payoutService.markUnknown(p.getId());
         }
     }
 }

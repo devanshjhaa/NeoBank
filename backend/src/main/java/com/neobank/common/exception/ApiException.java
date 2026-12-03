@@ -44,4 +44,20 @@ public class ApiException extends RuntimeException {
     public static ApiException locked(String message) {
         return new ApiException(HttpStatus.LOCKED, "RESOURCE_LOCKED", message);
     }
+
+    public static ApiException tooManyRequests(String code, String message) {
+        return new ApiException(HttpStatus.TOO_MANY_REQUESTS, code, message);
+    }
+
+    public static ApiException gone(String code, String message) {
+        return new ApiException(HttpStatus.GONE, code, message);
+    }
+
+    public static ApiException serviceUnavailable(String code, String message) {
+        return new ApiException(HttpStatus.SERVICE_UNAVAILABLE, code, message);
+    }
+
+    public static ApiException badGateway(String code, String message) {
+        return new ApiException(HttpStatus.BAD_GATEWAY, code, message);
+    }
 }

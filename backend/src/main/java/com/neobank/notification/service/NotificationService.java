@@ -29,18 +29,6 @@ public class NotificationService {
         emailSender.send(email, "Transfer received", "You received ₹" + amount);
     }
 
-    public void payoutRequested(String email, String amount) {
-        emailSender.send(email, "Payout requested", "Withdrawal ₹" + amount + " initiated");
-    }
-
-    public void payoutSuccess(String email, String amount) {
-        emailSender.send(email, "Payout success", "Withdrawal ₹" + amount + " completed");
-    }
-
-    public void payoutFailed(String email, String amount) {
-        emailSender.send(email, "Payout failed", "Withdrawal ₹" + amount + " failed and refunded");
-    }
-
     public void premiumActivated(String email) {
         emailSender.send(email, "Premium activated", "Your premium plan is active");
     }

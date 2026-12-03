@@ -113,7 +113,7 @@ const NAV_LINKS = [
 const QUICK_ACTIONS = [
   { label: "Accept Payments", icon: "M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" },
   { label: "Send Money", icon: "M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z" },
-  { label: "Make Payouts", icon: "M12 2v20M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6" },
+  { label: "Payouts paused", icon: "M12 2v20M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6" },
   { label: "Go Premium", icon: "M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" },
   { label: "View History", icon: "M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" },
   { label: "Analyse", icon: "M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" },
@@ -130,7 +130,7 @@ const FEATURES = [
   {
     icon: "M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z",
     title: "Instant Transfers",
-    desc: "Send money to any NeoBank user in under 5 seconds. Zero fees, every time.",
+    desc: "Send money to any NeoBank 2.0 user in under 5 seconds. Zero fees, every time.",
   },
   {
     icon: "M12 2v20M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6",
@@ -145,7 +145,7 @@ const FEATURES = [
   {
     icon: "M6 3h12l4 6-10 13L2 9zM2 9h20",
     title: "Premium Perks",
-    desc: "Higher limits, zero payout fees, priority support, and advanced analytics.",
+    desc: "Higher transaction limits, priority support, and advanced analytics.",
   },
   {
     icon: "M3 3v18h18M19 9l-5 5-4-4-3 3",
@@ -157,7 +157,7 @@ const FEATURES = [
 const STEPS = [
   { num: "01", title: "Create Account", desc: "Sign up with email & verify via OTP. Under 2 minutes." },
   { num: "02", title: "Add Money", desc: "Top up your wallet using UPI, debit card, or net banking." },
-  { num: "03", title: "Start Transacting", desc: "Send transfers, request payouts, or upgrade to Premium." },
+  { num: "03", title: "Start Transacting", desc: "Send transfers, review activity, or upgrade to Premium." },
 ];
 
 /* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
@@ -200,7 +200,7 @@ export default function Home() {
           <div className="flex items-center gap-10">
             <Link href="/" className="flex items-center gap-2">
               <LogoIcon size={32} />
-              <span className="font-bold text-[18px] text-slate-900 tracking-tight">NeoBank</span>
+              <span className="font-bold text-[18px] text-slate-900 tracking-tight">NeoBank 2.0</span>
             </Link>
 
             <div className="hidden md:flex items-center gap-7">
@@ -288,7 +288,7 @@ export default function Home() {
                 <div className="px-5 py-3 border-b border-slate-100 flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <LogoIcon size={20} />
-                    <span className="text-[11px] font-bold text-slate-700">NeoBank</span>
+                    <span className="text-[11px] font-bold text-slate-700">NeoBank 2.0</span>
                   </div>
                   <div className="flex gap-1.5">
                     <div className="w-2.5 h-2.5 rounded-full bg-red-400" />
@@ -357,7 +357,7 @@ export default function Home() {
               <Link key={a.label} href={
                 a.label === "Send Money" ? "/dashboard/transfer" :
                 a.label === "Accept Payments" ? "/dashboard/topup" :
-                a.label === "Make Payouts" ? "/dashboard/payout" :
+                a.label === "Payouts paused" ? "/dashboard/payout" :
                 a.label === "Go Premium" ? "/dashboard/premium" :
                 a.label === "View History" ? "/dashboard/history" :
                 "/dashboard"
@@ -411,7 +411,7 @@ export default function Home() {
                 Everything you need to<br />manage your money
               </h2>
               <p className="mt-4 text-[16px] text-slate-500 leading-relaxed">
-                From instant transfers to premium banking  NeoBank has you covered.
+                From instant transfers to premium tools, NeoBank 2.0 has you covered.
               </p>
             </div>
           </Reveal>
@@ -554,7 +554,7 @@ export default function Home() {
                   <span className="text-slate-400 ml-1">/month</span>
                 </div>
                 <ul className="mt-8 space-y-3.5">
-                  {["Unlimited wallet balance", "Instant P2P transfers", "Bank payouts (\u20B910 fee)", "Basic transaction history", "Email support"].map((f) => (
+                  {["Unlimited wallet balance", "Instant P2P transfers", "Basic transaction history", "Email support"].map((f) => (
                     <li key={f} className="flex items-start gap-2.5 text-[14px] text-slate-600">
                       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#22c55e" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="mt-0.5 shrink-0"><polyline points="20 6 9 17 4 12"/></svg>
                       {f}
@@ -581,7 +581,7 @@ export default function Home() {
                   <span className="text-slate-400 ml-1">/one-time</span>
                 </div>
                 <ul className="mt-8 space-y-3.5">
-                  {["Everything in Free, plus:", "Zero bank payout fees", "Higher transaction limits", "Priority processing", "Advanced analytics", "24/7 priority support"].map((f) => (
+                  {["Everything in Free, plus:", "Higher transaction limits", "Priority customer support", "Advanced analytics", "Early access to new features"].map((f) => (
                     <li key={f} className="flex items-start gap-2.5 text-[14px] text-slate-600">
                       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="mt-0.5 shrink-0"><polyline points="20 6 9 17 4 12"/></svg>
                       {f}
@@ -603,10 +603,10 @@ export default function Home() {
         <div className="max-w-[800px] mx-auto px-6 text-center">
           <Reveal>
             <h2 className="text-[clamp(30px,4.5vw,46px)] font-bold text-slate-900 leading-[1.1] tracking-tight">
-              Supercharge your finances<br />with NeoBank
+              Supercharge your finances<br />with NeoBank 2.0
             </h2>
             <p className="mt-5 text-[16px] text-slate-500 max-w-lg mx-auto leading-relaxed">
-              Join thousands who already trust NeoBank for instant transfers, smart payouts, and premium banking.
+              Explore peer-to-peer transfers, wallet insights, and premium tools with NeoBank 2.0.
             </p>
             <div className="mt-10">
               <Link href="/signup">
@@ -634,10 +634,10 @@ export default function Home() {
             <div className="col-span-2">
               <div className="flex items-center gap-2 mb-4">
                 <LogoIcon size={32} />
-                <span className="font-bold text-[17px] text-slate-900">NeoBank</span>
+                <span className="font-bold text-[17px] text-slate-900">NeoBank 2.0</span>
               </div>
               <p className="text-[13px] text-slate-500 leading-relaxed max-w-xs">
-                India&apos;s fastest-growing digital wallet. Instant transfers, smart payouts, and premium banking â€” all in one place.
+                A digital wallet for peer-to-peer transfers, account insights, and premium tools.
               </p>
               <div className="flex items-center gap-4 mt-5">
                 {[
@@ -707,7 +707,7 @@ export default function Home() {
           </div>
 
           <div className="mt-12 pt-6 border-t border-slate-100 flex flex-col md:flex-row justify-between items-center gap-4">
-            <p className="text-[12px] text-slate-400">&copy; 2026 NeoBank. All rights reserved.</p>
+            <p className="text-[12px] text-slate-400">&copy; 2026 NeoBank 2.0. All rights reserved.</p>
             <div className="flex items-center gap-6 text-[12px] text-slate-400">
               <Link href="#" className="hover:text-slate-600 transition-colors">Privacy Policy</Link>
               <Link href="#" className="hover:text-slate-600 transition-colors">Terms of Use</Link>

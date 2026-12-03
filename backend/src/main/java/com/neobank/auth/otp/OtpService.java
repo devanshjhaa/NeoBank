@@ -1,5 +1,8 @@
 package com.neobank.auth.otp;
 
+import com.neobank.common.exception.ApiException;
+import com.neobank.common.ratelimit.RateLimitProperties;
+import com.neobank.common.ratelimit.RateLimitService;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import org.slf4j.Logger;
@@ -25,14 +28,24 @@ public class OtpService {
 
     private final StringRedisTemplate redis;
     private final JavaMailSender mailSender;
+    private final RateLimitService rateLimitService;
+    private final RateLimitProperties rateLimitProperties;
     private final SecureRandom random = new SecureRandom();
 
-    public OtpService(StringRedisTemplate redis, JavaMailSender mailSender) {
+    public OtpService(StringRedisTemplate redis, JavaMailSender mailSender,
+                      RateLimitService rateLimitService, RateLimitProperties rateLimitProperties) {
         this.redis = redis;
         this.mailSender = mailSender;
+        this.rateLimitService = rateLimitService;
+        this.rateLimitProperties = rateLimitProperties;
     }
 
     public void sendOtp(String email, String phone) {
+        if (!rateLimitService.allow("otp-phone", phone, rateLimitProperties.otp(), false)) {
+            throw ApiException.tooManyRequests(
+                    "OTP_RATE_LIMIT_EXCEEDED", "Too many verification codes requested. Please try again later.");
+        }
+
         String otp = generateOtp();
 
         redis.opsForValue().set(otpKey(phone), otp, OTP_TTL);

@@ -1,20 +1,24 @@
 package com.neobank.wallet.service;
 
 import com.neobank.common.exception.ApiException;
+import com.neobank.ledger.service.JournalService;
 import com.neobank.wallet.entity.Wallet;
 import com.neobank.wallet.repository.WalletRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.util.UUID;
 
 @Service
 public class WalletService {
 
     private final WalletRepository walletRepository;
+    private final JournalService journalService;
 
-    public WalletService(WalletRepository walletRepository) {
+    public WalletService(WalletRepository walletRepository, JournalService journalService) {
         this.walletRepository = walletRepository;
+        this.journalService = journalService;
     }
 
     @Transactional
@@ -22,11 +26,13 @@ public class WalletService {
         if (walletRepository.findByUserId(userId).isPresent()) {
             return;
         }
-        walletRepository.save(Wallet.createForUser(userId));
+        Wallet wallet = walletRepository.save(Wallet.createForUser(userId));
+        journalService.updateWalletProjection(wallet.getId(), wallet.getBalance());
     }
 
     @Transactional
     public Long creditWallet(Long userId, BigDecimal amount) {
+        validateAmount(amount);
         Wallet wallet = walletRepository.findByUserId(userId)
                 .orElseThrow(() -> ApiException.notFound("Wallet not found"));
 
@@ -35,11 +41,15 @@ public class WalletService {
         }
 
         wallet.credit(amount);
+        journalService.recordWalletAdjustment(
+                wallet.getId(), amount, true, UUID.randomUUID().toString());
+        journalService.updateWalletProjection(wallet.getId(), wallet.getBalance());
         return wallet.getId();
     }
 
     @Transactional
     public Long debitWallet(Long userId, BigDecimal amount) {
+        validateAmount(amount);
         Wallet wallet = walletRepository.findByUserId(userId)
                 .orElseThrow(() -> ApiException.notFound("Wallet not found"));
 
@@ -53,11 +63,54 @@ public class WalletService {
         }
 
         wallet.debit(amount);
+        journalService.recordWalletAdjustment(
+                wallet.getId(), amount, false, UUID.randomUUID().toString());
+        journalService.updateWalletProjection(wallet.getId(), wallet.getBalance());
         return wallet.getId();
+    }
+
+    @Transactional
+    public void transferWallets(Long senderId, Long receiverId, BigDecimal amount, String sourceId) {
+        validateAmount(amount);
+        if (sourceId == null || sourceId.isBlank()) {
+            throw ApiException.badRequest("INVALID_TRANSFER_REFERENCE", "Transfer reference is required");
+        }
+
+        Wallet sender = walletRepository.findByUserId(senderId)
+                .orElseThrow(() -> ApiException.notFound("Wallet not found"));
+        Wallet receiver = walletRepository.findByUserId(receiverId)
+                .orElseThrow(() -> ApiException.notFound("Wallet not found"));
+
+        if (!sender.isActive() || !receiver.isActive()) {
+            throw ApiException.badRequest("WALLET_FROZEN", "A wallet in this transfer is frozen");
+        }
+        if (!sender.hasSufficientBalance(amount)) {
+            throw ApiException.badRequest("INSUFFICIENT_BALANCE",
+                    "Balance " + sender.getBalance() + " is less than " + amount);
+        }
+
+        sender.debit(amount);
+        receiver.credit(amount);
+        journalService.recordTransfer(sender.getId(), receiver.getId(), amount, sourceId);
+        journalService.updateWalletProjection(sender.getId(), sender.getBalance());
+        journalService.updateWalletProjection(receiver.getId(), receiver.getBalance());
     }
 
     public Wallet getByUserId(Long userId) {
         return walletRepository.findByUserId(userId)
                 .orElseThrow(() -> ApiException.notFound("Wallet not found"));
+    }
+
+    public void validateCreditAllowed(Long userId) {
+        Wallet wallet = getByUserId(userId);
+        if (!wallet.isActive()) {
+            throw ApiException.badRequest("WALLET_FROZEN", "Wallet is frozen");
+        }
+    }
+
+    private void validateAmount(BigDecimal amount) {
+        if (amount == null || amount.signum() <= 0 || amount.scale() > 2) {
+            throw ApiException.badRequest("INVALID_AMOUNT", "Amount must be positive with at most two decimal places");
+        }
     }
 }

@@ -19,6 +19,10 @@ public class WebhookSignatureVerifier {
 
     public WebhookSignatureVerifier(
             @Value("${webhook.secret}") String webhookSecret) {
+        if (webhookSecret == null || webhookSecret.isBlank()
+                || webhookSecret.getBytes(StandardCharsets.UTF_8).length < 32) {
+            throw new IllegalArgumentException("WEBHOOK_SECRET must be nonblank and at least 32 bytes");
+        }
         this.webhookSecret = webhookSecret;
     }
 

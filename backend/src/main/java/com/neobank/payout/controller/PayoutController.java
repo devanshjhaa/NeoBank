@@ -1,13 +1,7 @@
 package com.neobank.payout.controller;
 
-import com.neobank.auth.security.AuthPrincipal;
-import com.neobank.payout.dto.PayoutRequest;
-import com.neobank.payout.dto.PayoutResponse;
-import com.neobank.payout.entity.Payout;
-import com.neobank.payout.service.PayoutService;
-import jakarta.validation.Valid;
+import com.neobank.common.exception.ApiException;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -15,26 +9,10 @@ import org.springframework.web.bind.annotation.*;
 @PreAuthorize("hasRole('USER')")
 public class PayoutController {
 
-    private final PayoutService payoutService;
-
-    public PayoutController(PayoutService payoutService) {
-        this.payoutService = payoutService;
-    }
-
     @PostMapping
-    public PayoutResponse requestPayout(
-            @AuthenticationPrincipal AuthPrincipal principal,
-            @Valid @RequestBody PayoutRequest req) {
-        Payout payout = payoutService.requestPayout(
-                principal.getUserId(),
-                req.bankAccountId(),
-                req.amount(),
-                req.idempotencyKey());
-
-        return new PayoutResponse(
-                payout.getId(),
-                payout.getAmount(),
-                payout.getStatus(),
-                payout.getCreatedAt());
+    public void requestPayout() {
+        throw ApiException.gone(
+                "PAYOUT_FLOW_RETIRED",
+                "Payout requests are unavailable until provider submission and status reconciliation are implemented");
     }
 }

@@ -45,11 +45,7 @@ public class Payout extends BaseEntity {
         this.status = "PROCESSING";
     }
 
-    public void markSuccess() {
-        this.status = "SUCCESS";
-    }
-
-    public void markFailed() {
-        this.status = "FAILED";
+    public void markUnknown() {
+        this.status = "UNKNOWN";
     }
 }

@@ -69,8 +69,8 @@ export default function WalletPage() {
     },
     {
       href: "/dashboard/payout",
-      label: "Payout",
-      desc: "Withdraw to bank",
+      label: "Payouts paused",
+      desc: "Provider flow unavailable",
       bg: "bg-violet-50 group-hover:bg-violet-100",
       stroke: "#7c3aed",
       icon: (
@@ -104,7 +104,7 @@ export default function WalletPage() {
                 </svg>
               </div>
               <div>
-                <p className="text-[15px] font-semibold">NeoBank Wallet</p>
+                <p className="text-[15px] font-semibold">NeoBank 2.0 Wallet</p>
                 <p className="text-[12px] text-white/60">Digital Wallet</p>
               </div>
             </div>

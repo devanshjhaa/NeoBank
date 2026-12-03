@@ -2,6 +2,9 @@ spring:
   application:
     name: neobank-wallet
 
+  datasource:
+    password: test-database-password
+
   jpa:
     hibernate:
       ddl-auto: none
@@ -29,11 +32,43 @@ server:
   servlet:
     context-path: /api/v1
 
+app:
+  cors:
+    allowed-origins: http://localhost:3000,http://127.0.0.1:3000
+  rate-limit:
+    premium-multiplier: 2
+    general:
+      requests: 60
+      window: 1m
+    otp:
+      requests: 5
+      window: 15m
+    chat:
+      requests: 10
+      window: 1m
+    financial-write:
+      requests: 20
+      window: 1m
+
 sms:
   fast2sms:
     api-key: test-key
     sender-id: TESTSMS
     route: q
+
+google:
+  client-id: test-client-id
+
+webhook:
+  secret: test-webhook-secret-must-be-at-least-32-bytes
+
+razorpay:
+  enabled: true
+  key-id: rzp_test_neobank
+  key-secret: test-razorpay-key-secret
+
+topup:
+  max-amount-paise: 1000000
 
 jwt:
   secret: test-secret-key-must-be-at-least-32-characters-long-for-hmac

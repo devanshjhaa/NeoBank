@@ -1,6 +1,7 @@
 spring:
   datasource:
     driver-class-name: org.testcontainers.jdbc.ContainerDatabaseDriver
+    password: test-database-password
 
   jpa:
     hibernate:
@@ -19,11 +20,35 @@ spring:
 server:
   port: 0
 
+app:
+  cors:
+    allowed-origins: http://localhost:3000,http://127.0.0.1:3000
+  rate-limit:
+    premium-multiplier: 2
+    general:
+      requests: 60
+      window: 1m
+    otp:
+      requests: 5
+      window: 15m
+    chat:
+      requests: 10
+      window: 1m
+    financial-write:
+      requests: 20
+      window: 1m
+
 sms:
   fast2sms:
     api-key: test-key
     sender-id: TESTSMS
     route: q
+
+google:
+  client-id: test-client-id
+
+webhook:
+  secret: test-webhook-secret-must-be-at-least-32-bytes
 
 jwt:
   secret: test-secret-key-must-be-at-least-32-characters-long-for-hmac

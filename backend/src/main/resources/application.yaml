@@ -1,11 +1,13 @@
 spring:
+  config:
+    import: optional:file:.env[.properties]
   application:
     name: neobank-wallet
 
   datasource:
     url: jdbc:postgresql://localhost:5433/neobank?options=-c%20TimeZone=UTC
     username: neobank
-    password: neobank
+    password: ${SPRING_DATASOURCE_PASSWORD:${POSTGRES_PASSWORD}}
     hikari:
       maximum-pool-size: 10
       minimum-idle: 2
@@ -35,8 +37,27 @@ spring:
 server:
   port: 8081
   shutdown: graceful
+  forward-headers-strategy: framework
   servlet:
     context-path: /api/v1
+
+app:
+  cors:
+    allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:http://localhost:3000,http://127.0.0.1:3000}
+  rate-limit:
+    premium-multiplier: 2
+    general:
+      requests: 60
+      window: 1m
+    otp:
+      requests: 5
+      window: 15m
+    chat:
+      requests: 10
+      window: 1m
+    financial-write:
+      requests: 20
+      window: 1m
 
 spring.lifecycle:
   timeout-per-shutdown-phase: 30s
@@ -45,7 +66,7 @@ spring.mail:
   host: smtp.resend.com
   port: 465
   username: resend
-  password: ${RESEND_API_KEY:no-key-set}
+  password: ${RESEND_API_KEY}
   properties:
     mail.smtp.auth: true
     mail.smtp.ssl.enable: true
@@ -58,6 +79,9 @@ management:
   endpoint:
     health:
       show-details: when_authorized
+      probes:
+        enabled: true
+        add-additional-paths: true
 
 springdoc:
   api-docs:
@@ -73,20 +97,28 @@ logging:
 
 sms:
   fast2sms:
-    api-key: ${FAST2SMS_API_KEY:no-key-set}
+    api-key: ${FAST2SMS_API_KEY}
     sender-id: FSTSMS
     route: q
 
 jwt:
-  secret: ${JWT_SECRET:neobank-dev-secret-key-change-in-production-must-be-at-least-32-chars}
+  secret: ${JWT_SECRET}
   access-ttl-seconds: 1800
 
 google:
-  client-id: ${GOOGLE_CLIENT_ID:956973692879-hp17r070ofrnmt2t34ffla1b5vv150j4.apps.googleusercontent.com}
+  client-id: ${GOOGLE_CLIENT_ID}
 
 webhook:
-  secret: ${WEBHOOK_SECRET:neobank-webhook-dev-secret-change-in-production}
+  secret: ${WEBHOOK_SECRET}
+
+razorpay:
+  enabled: ${RAZORPAY_ENABLED:false}
+  key-id: ${RAZORPAY_KEY_ID:}
+  key-secret: ${RAZORPAY_KEY_SECRET:}
+
+topup:
+  max-amount-paise: ${TOPUP_MAX_AMOUNT_PAISE:1000000}
 
 gemini:
-  api-key: ${GEMINI_API_KEY:AIzaSyCT44BcX2BqmmniKUx2neKaQSgp7UfaDpM}
+  api-key: ${GEMINI_API_KEY:no-key-set}
   model: gemini-2.0-flash
