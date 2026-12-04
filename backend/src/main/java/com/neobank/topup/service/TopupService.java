@@ -29,6 +29,7 @@ public class TopupService {
     private final RazorpayGateway razorpay;
     private final CheckoutSignatureVerifier signatureVerifier;
     private final WalletService walletService;
+    private final CapturedTopupPostingService capturedTopupPostingService;
     private final long maxAmountPaise;
 
     public TopupService(
@@ -36,11 +37,13 @@ public class TopupService {
             RazorpayGateway razorpay,
             CheckoutSignatureVerifier signatureVerifier,
             WalletService walletService,
+            CapturedTopupPostingService capturedTopupPostingService,
             @Value("${topup.max-amount-paise:1000000}") long maxAmountPaise) {
         this.persistence = persistence;
         this.razorpay = razorpay;
         this.signatureVerifier = signatureVerifier;
         this.walletService = walletService;
+        this.capturedTopupPostingService = capturedTopupPostingService;
         this.maxAmountPaise = maxAmountPaise;
         if (maxAmountPaise < MIN_AMOUNT_PAISE) {
             throw new IllegalArgumentException("TOPUP_MAX_AMOUNT_PAISE must be at least 100");
@@ -87,7 +90,7 @@ public class TopupService {
         }
 
         PaymentIntentRecord intent = reservation.intent();
-        String receipt = "nb-" + intent.id().toString().replace("-", "");
+        String receipt = receiptForIntent(intent.id());
         RazorpayGateway.Order order;
         try {
             order = razorpay.createOrder(
@@ -117,7 +120,8 @@ public class TopupService {
                 .orElseThrow(() -> ApiException.notFound("Top-up intent not found"));
 
         if (!"ORDER_CREATED".equals(intent.status())
-                && !"CAPTURED_PENDING_POSTING".equals(intent.status())) {
+                && !"CAPTURED_PENDING_POSTING".equals(intent.status())
+                && !"CAPTURED_POSTED".equals(intent.status())) {
             throw ApiException.conflict("TOPUP_NOT_VERIFIABLE", "Top-up intent is not ready for verification");
         }
         if (intent.providerOrderId() == null || !intent.providerOrderId().equals(request.orderId())) {
@@ -148,7 +152,7 @@ public class TopupService {
                     "Payment is not captured; wallet value has not been added");
         }
 
-        PaymentIntentRecord verified = persistence.recordCapturedPayment(intent, payment);
+        PaymentIntentRecord verified = capturedTopupPostingService.recordVerifiedCapture(intent, payment, true);
         return statusResponse(verified);
     }
 
@@ -233,6 +237,10 @@ public class TopupService {
             return HexFormat.of().formatHex(hash);
         } catch (NoSuchAlgorithmException ex) {
             throw new IllegalStateException("SHA-256 is unavailable", ex);
+        }
+
+        static String receiptForIntent(UUID intentId) {
+            return "nb-" + intentId.toString().replace("-", "");
         }
     }
 }

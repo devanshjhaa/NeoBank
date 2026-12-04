@@ -22,15 +22,18 @@ public class SecurityConfig {
     private final JwtProvider jwtProvider;
     private final RefreshTokenService refreshTokenService;
     private final UserRepository userRepository;
+    private final UserRoleRepository userRoleRepository;
     private final String allowedOrigins;
 
     public SecurityConfig(JwtProvider jwtProvider,
                           RefreshTokenService refreshTokenService,
                           UserRepository userRepository,
+                          UserRoleRepository userRoleRepository,
                           @Value("${app.cors.allowed-origins}") String allowedOrigins) {
         this.jwtProvider = jwtProvider;
         this.refreshTokenService = refreshTokenService;
         this.userRepository = userRepository;
+        this.userRoleRepository = userRoleRepository;
         this.allowedOrigins = allowedOrigins;
     }
 
@@ -54,7 +57,8 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
 
-        JwtAuthFilter jwtFilter = new JwtAuthFilter(jwtProvider, refreshTokenService, userRepository);
+        JwtAuthFilter jwtFilter = new JwtAuthFilter(
+                jwtProvider, refreshTokenService, userRepository, userRoleRepository);
 
         http
             .cors(cors -> cors.configurationSource(corsConfigurationSource()))

@@ -1,5 +1,9 @@
 package com.neobank.chat.dto;
 
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+
 public record ChatResponse(
         String reply,
         String action,
@@ -7,9 +11,10 @@ public record ChatResponse(
         boolean requiresConfirmation
 ) {
     public record ActionParams(
-            Long receiverId,
-            String amount,
-            Long bankAccountId
+            @NotNull Long receiverId,
+            @NotBlank String amount,
+            Long bankAccountId,
+            @NotBlank @Size(max = 128) String idempotencyKey
     ) {}
 
     public static ChatResponse text(String reply) {

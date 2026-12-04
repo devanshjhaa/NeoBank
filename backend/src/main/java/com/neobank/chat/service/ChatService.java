@@ -120,15 +120,10 @@ public class ChatService {
     }
 
     public ChatResponse confirmAction(Long userId, String action, ChatResponse.ActionParams params) {
-        try {
-            return switch (action) {
-                case "TRANSFER" -> executeTransfer(userId, params);
-                default -> ChatResponse.text("Unknown action. Please try again.");
-            };
-        } catch (Exception ex) {
-            log.error("Action execution failed for userId={} action={}", userId, action, ex);
-            return ChatResponse.text("Failed to execute: " + ex.getMessage());
-        }
+        return switch (action) {
+            case "TRANSFER" -> executeTransfer(userId, params);
+            default -> ChatResponse.text("Unknown action. Please try again.");
+        };
     }
 
     private String buildGeminiRequest(Long userId, ChatRequest request) throws Exception {
@@ -298,15 +293,15 @@ public class ChatService {
                 "Transfer ₹%,.2f to %s? Please confirm to proceed.",
                 amount, receiverName);
 
+        String idempotencyKey = UUID.randomUUID().toString();
         return ChatResponse.withConfirmation(reply, "TRANSFER",
-                new ChatResponse.ActionParams(receiverId, String.valueOf(amount), null));
+                new ChatResponse.ActionParams(receiverId, String.valueOf(amount), null, idempotencyKey));
     }
 
     private ChatResponse executeTransfer(Long userId, ChatResponse.ActionParams params) {
         BigDecimal amount = new BigDecimal(params.amount());
-        String idempotencyKey = UUID.randomUUID().toString();
 
-        transferService.transfer(userId, params.receiverId(), amount, idempotencyKey);
+        transferService.transfer(userId, params.receiverId(), amount, params.idempotencyKey());
 
         return ChatResponse.text(String.format(
                 "Done! ₹%,.2f has been sent to User #%d. You can check your updated balance anytime.",

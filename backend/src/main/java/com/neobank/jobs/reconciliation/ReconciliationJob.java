@@ -1,6 +1,7 @@
 package com.neobank.jobs.reconciliation;
 
 import com.neobank.ledger.service.JournalReconciliationService;
+import com.neobank.ledger.service.JournalReconciliationCaseService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -13,9 +14,13 @@ public class ReconciliationJob {
             LoggerFactory.getLogger(ReconciliationJob.class);
 
     private final JournalReconciliationService journalReconciliationService;
+    private final JournalReconciliationCaseService journalReconciliationCaseService;
 
-    public ReconciliationJob(JournalReconciliationService journalReconciliationService) {
+    public ReconciliationJob(
+            JournalReconciliationService journalReconciliationService,
+            JournalReconciliationCaseService journalReconciliationCaseService) {
         this.journalReconciliationService = journalReconciliationService;
+        this.journalReconciliationCaseService = journalReconciliationCaseService;
     }
 
     @Scheduled(cron = "0 0 * * * *")
@@ -37,5 +42,6 @@ public class ReconciliationJob {
                     mismatch.projectionBalance(),
                     mismatch.journalBalance());
         }
+        journalReconciliationCaseService.recordFindings(audit);
     }
 }

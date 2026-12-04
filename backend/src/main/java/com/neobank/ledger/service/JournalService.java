@@ -38,6 +38,15 @@ public class JournalService {
         addLine(transactionId, "WALLET_LIABILITY", receiverWalletId, BigDecimal.ZERO, amount);
     }
 
+    public void recordCapturedTopup(Long walletId, BigDecimal amount, String providerPaymentId) {
+        Long transactionId = createTransaction(
+                "RAZORPAY_CAPTURE",
+                providerPaymentId,
+                "Razorpay payment captured and credited to wallet");
+        addLine(transactionId, "PROCESSOR_CLEARING_RECEIVABLE", null, amount, BigDecimal.ZERO);
+        addLine(transactionId, "WALLET_LIABILITY", walletId, BigDecimal.ZERO, amount);
+    }
+
     public void updateWalletProjection(Long walletId, BigDecimal balance) {
         jdbcTemplate.update("""
                 INSERT INTO wallet_balance_projections (wallet_id, balance)

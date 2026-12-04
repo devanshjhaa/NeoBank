@@ -108,13 +108,26 @@ jwt:
 google:
   client-id: ${GOOGLE_CLIENT_ID}
 
-webhook:
-  secret: ${WEBHOOK_SECRET}
-
 razorpay:
   enabled: ${RAZORPAY_ENABLED:false}
   key-id: ${RAZORPAY_KEY_ID:}
   key-secret: ${RAZORPAY_KEY_SECRET:}
+  webhook-secret: ${RAZORPAY_WEBHOOK_SECRET}
+  webhook:
+    poll-interval-ms: ${RAZORPAY_WEBHOOK_POLL_INTERVAL_MS:5000}
+    batch-size: ${RAZORPAY_WEBHOOK_BATCH_SIZE:20}
+    max-attempts: ${RAZORPAY_WEBHOOK_MAX_ATTEMPTS:8}
+  reconciliation:
+    poll-interval-ms: ${RAZORPAY_RECONCILIATION_POLL_INTERVAL_MS:30000}
+    batch-size: ${RAZORPAY_RECONCILIATION_BATCH_SIZE:20}
+    lease-seconds: ${RAZORPAY_RECONCILIATION_LEASE_SECONDS:120}
+  order-recovery:
+    poll-interval-ms: ${RAZORPAY_ORDER_RECOVERY_POLL_INTERVAL_MS:30000}
+    batch-size: ${RAZORPAY_ORDER_RECOVERY_BATCH_SIZE:20}
+    lease-seconds: ${RAZORPAY_ORDER_RECOVERY_LEASE_SECONDS:120}
+
+outbox:
+  poll-interval-ms: ${OUTBOX_POLL_INTERVAL_MS:5000}
 
 topup:
   max-amount-paise: ${TOPUP_MAX_AMOUNT_PAISE:1000000}

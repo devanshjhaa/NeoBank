@@ -59,13 +59,13 @@ sms:
 google:
   client-id: test-client-id
 
-webhook:
-  secret: test-webhook-secret-must-be-at-least-32-bytes
-
 razorpay:
   enabled: true
   key-id: rzp_test_neobank
   key-secret: test-razorpay-key-secret
+  webhook-secret: test-webhook-secret-must-be-at-least-32-bytes
+  webhook:
+    poll-interval-ms: 3600000
 
 topup:
   max-amount-paise: 1000000

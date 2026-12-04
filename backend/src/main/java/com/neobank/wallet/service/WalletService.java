@@ -8,7 +8,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 public class WalletService {
@@ -33,7 +37,7 @@ public class WalletService {
     @Transactional
     public Long creditWallet(Long userId, BigDecimal amount) {
         validateAmount(amount);
-        Wallet wallet = walletRepository.findByUserId(userId)
+        Wallet wallet = walletRepository.findByUserIdForUpdate(userId)
                 .orElseThrow(() -> ApiException.notFound("Wallet not found"));
 
         if (!wallet.isActive()) {
@@ -48,9 +52,20 @@ public class WalletService {
     }
 
     @Transactional
+    public void creditCapturedTopup(Long userId, BigDecimal amount, String providerPaymentId) {
+        validateAmount(amount);
+        Wallet wallet = walletRepository.findByUserIdForUpdate(userId)
+                .orElseThrow(() -> ApiException.notFound("Wallet not found"));
+
+        wallet.credit(amount);
+        journalService.recordCapturedTopup(wallet.getId(), amount, providerPaymentId);
+        journalService.updateWalletProjection(wallet.getId(), wallet.getBalance());
+    }
+
+    @Transactional
     public Long debitWallet(Long userId, BigDecimal amount) {
         validateAmount(amount);
-        Wallet wallet = walletRepository.findByUserId(userId)
+        Wallet wallet = walletRepository.findByUserIdForUpdate(userId)
                 .orElseThrow(() -> ApiException.notFound("Wallet not found"));
 
         if (!wallet.isActive()) {
@@ -75,11 +90,18 @@ public class WalletService {
         if (sourceId == null || sourceId.isBlank()) {
             throw ApiException.badRequest("INVALID_TRANSFER_REFERENCE", "Transfer reference is required");
         }
+        if (senderId.equals(receiverId)) {
+            throw ApiException.badRequest("SELF_TRANSFER", "Cannot transfer to yourself");
+        }
 
-        Wallet sender = walletRepository.findByUserId(senderId)
-                .orElseThrow(() -> ApiException.notFound("Wallet not found"));
-        Wallet receiver = walletRepository.findByUserId(receiverId)
-                .orElseThrow(() -> ApiException.notFound("Wallet not found"));
+        Map<Long, Wallet> wallets = walletRepository.findByUserIdsForUpdate(
+                        List.of(senderId, receiverId)).stream()
+                .collect(Collectors.toMap(Wallet::getUserId, Function.identity()));
+        Wallet sender = wallets.get(senderId);
+        Wallet receiver = wallets.get(receiverId);
+        if (sender == null || receiver == null) {
+            throw ApiException.notFound("Wallet not found");
+        }
 
         if (!sender.isActive() || !receiver.isActive()) {
             throw ApiException.badRequest("WALLET_FROZEN", "A wallet in this transfer is frozen");

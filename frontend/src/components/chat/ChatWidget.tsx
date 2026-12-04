@@ -4,17 +4,14 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { chatApi } from "@/lib/api";
+import type { ChatActionParams } from "@/lib/api";
 
 interface Message {
   id: string;
   role: "user" | "bot";
   text: string;
   action?: string;
-  actionParams?: {
-    receiverId?: number;
-    amount?: string;
-    bankAccountId?: number;
-  };
+  actionParams?: ChatActionParams;
   requiresConfirmation?: boolean;
   confirmed?: boolean;
 }
@@ -94,11 +91,13 @@ export default function ChatWidget() {
 
   const handleConfirm = async (msg: Message) => {
     if (!msg.action || !msg.actionParams) return;
-    setMessages((prev) => prev.map((m) => (m.id === msg.id ? { ...m, confirmed: true } : m)));
     setIsLoading(true);
     try {
       const res = await chatApi.confirm({ action: msg.action, params: msg.actionParams });
-      setMessages((prev) => [...prev, { id: crypto.randomUUID(), role: "bot", text: res.reply }]);
+      setMessages((prev) => [
+        ...prev.map((m) => (m.id === msg.id ? { ...m, confirmed: true } : m)),
+        { id: crypto.randomUUID(), role: "bot", text: res.reply },
+      ]);
     } catch {
       setMessages((prev) => [
         ...prev,

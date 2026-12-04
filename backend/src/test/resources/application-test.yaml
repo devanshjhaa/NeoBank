@@ -47,8 +47,10 @@ sms:
 google:
   client-id: test-client-id
 
-webhook:
-  secret: test-webhook-secret-must-be-at-least-32-bytes
+razorpay:
+  webhook-secret: test-webhook-secret-must-be-at-least-32-bytes
+outbox:
+  poll-interval-ms: 3600000
 
 jwt:
   secret: test-secret-key-must-be-at-least-32-characters-long-for-hmac

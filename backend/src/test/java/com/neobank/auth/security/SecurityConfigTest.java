@@ -15,6 +15,7 @@ class SecurityConfigTest {
                 mock(JwtProvider.class),
                 mock(RefreshTokenService.class),
                 mock(UserRepository.class),
+                mock(UserRoleRepository.class),
                 "https://wallet.example.com, https://admin.example.com");
 
         var cors = securityConfig.corsConfigurationSource()

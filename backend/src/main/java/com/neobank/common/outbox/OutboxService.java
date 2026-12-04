@@ -1,5 +1,7 @@
 package com.neobank.common.outbox;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.persistence.EntityManager;
 import org.springframework.stereotype.Service;
 
@@ -9,6 +11,7 @@ import java.util.Map;
 public class OutboxService {
 
     private final EntityManager em;
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
     public OutboxService(EntityManager em) {
         this.em = em;
@@ -25,20 +28,10 @@ public class OutboxService {
     }
 
     private String toJson(Map<String, Object> map) {
-        StringBuilder sb = new StringBuilder("{");
-        int i = 0;
-        for (var entry : map.entrySet()) {
-            if (i++ > 0)
-                sb.append(",");
-            sb.append("\"").append(entry.getKey()).append("\":");
-            Object val = entry.getValue();
-            if (val instanceof Number) {
-                sb.append(val);
-            } else {
-                sb.append("\"").append(val).append("\"");
-            }
+        try {
+            return objectMapper.writeValueAsString(map);
+        } catch (JsonProcessingException ex) {
+            throw new IllegalArgumentException("Unable to serialize outbox payload", ex);
         }
-        sb.append("}");
-        return sb.toString();
     }
 }

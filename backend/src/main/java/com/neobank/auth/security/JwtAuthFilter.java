@@ -17,13 +17,16 @@ public class JwtAuthFilter extends OncePerRequestFilter {
     private final JwtProvider jwtProvider;
     private final RefreshTokenService refreshTokenService;
     private final UserRepository userRepository;
+    private final UserRoleRepository userRoleRepository;
 
     public JwtAuthFilter(JwtProvider jwtProvider,
                          RefreshTokenService refreshTokenService,
-                         UserRepository userRepository) {
+                         UserRepository userRepository,
+                         UserRoleRepository userRoleRepository) {
         this.jwtProvider = jwtProvider;
         this.refreshTokenService = refreshTokenService;
         this.userRepository = userRepository;
+        this.userRoleRepository = userRoleRepository;
     }
 
     @Override
@@ -48,7 +51,8 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                     String email = jwtProvider.getEmail(token);
                     String tier = user.getTier();
 
-                    AuthPrincipal principal = new AuthPrincipal(userId, email, tier);
+                    AuthPrincipal principal = new AuthPrincipal(
+                            userId, email, tier, userRoleRepository.hasAdminRole(userId));
 
                     UsernamePasswordAuthenticationToken auth =
                             new UsernamePasswordAuthenticationToken(

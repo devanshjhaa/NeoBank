@@ -311,12 +311,15 @@ export const adminApi = {
 export interface ChatResponseData {
   reply: string;
   action: string | null;
-  actionParams: {
-    receiverId?: number;
-    amount?: string;
-    bankAccountId?: number;
-  } | null;
+  actionParams: ChatActionParams | null;
   requiresConfirmation: boolean;
+}
+
+export interface ChatActionParams {
+  receiverId: number;
+  amount: string;
+  bankAccountId: number | null;
+  idempotencyKey: string;
 }
 
 export const chatApi = {
@@ -326,7 +329,7 @@ export const chatApi = {
       body: JSON.stringify(data),
     }),
 
-  confirm: (data: { action: string; params: { receiverId?: number; amount?: string; bankAccountId?: number } }) =>
+  confirm: (data: { action: string; params: ChatActionParams }) =>
     request<ChatResponseData>("/chat/confirm", {
       method: "POST",
       body: JSON.stringify(data),

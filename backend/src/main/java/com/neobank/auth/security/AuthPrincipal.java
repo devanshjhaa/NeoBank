@@ -13,11 +13,13 @@ public class AuthPrincipal implements UserDetails {
     private final Long userId;
     private final String email;
     private final String tier;
+    private final boolean admin;
 
-    public AuthPrincipal(Long userId, String email, String tier) {
+    public AuthPrincipal(Long userId, String email, String tier, boolean admin) {
         this.userId = userId;
         this.email = email;
         this.tier = tier;
+        this.admin = admin;
     }
 
     public Long getUserId() {
@@ -36,7 +38,7 @@ public class AuthPrincipal implements UserDetails {
         if ("PREMIUM".equals(tier)) {
             authorities.add(new SimpleGrantedAuthority("ROLE_PREMIUM"));
         }
-        if ("ADMIN".equals(tier)) {
+        if (admin) {
             authorities.add(new SimpleGrantedAuthority("ROLE_PREMIUM"));
             authorities.add(new SimpleGrantedAuthority("ROLE_ADMIN"));
         }

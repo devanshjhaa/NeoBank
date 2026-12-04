@@ -1,138 +1,158 @@
 package com.neobank.jobs.outbox;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.neobank.common.outbox.OutboxRepository;
+import com.neobank.common.outbox.OutboxRepository.OutboxEvent;
 import com.neobank.notification.service.NotificationService;
 import com.neobank.user.entity.User;
 import com.neobank.user.repository.UserRepository;
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.PersistenceContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.support.TransactionTemplate;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.io.IOException;
+import java.time.Duration;
+import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 
 @Component
 public class OutboxPublisherJob {
 
     private static final Logger log = LoggerFactory.getLogger(OutboxPublisherJob.class);
-    private static final int MAX_RETRIES = 5;
+    private static final int MAX_ATTEMPTS = 5;
+    private static final int BATCH_SIZE = 10;
+    private static final Duration LEASE_DURATION = Duration.ofMinutes(5);
 
-    @PersistenceContext
-    private EntityManager em;
-
+    private final OutboxRepository outboxRepository;
     private final NotificationService notificationService;
     private final UserRepository userRepository;
-    private final TransactionTemplate tx;
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
-    public OutboxPublisherJob(NotificationService notificationService,
-            UserRepository userRepository,
-            PlatformTransactionManager txManager) {
+    public OutboxPublisherJob(
+            OutboxRepository outboxRepository,
+            NotificationService notificationService,
+            UserRepository userRepository) {
+        this.outboxRepository = outboxRepository;
         this.notificationService = notificationService;
         this.userRepository = userRepository;
-        this.tx = new TransactionTemplate(txManager);
     }
 
-    @Scheduled(fixedDelay = 5000)
+    @Scheduled(fixedDelayString = "${outbox.poll-interval-ms:5000}")
     public void publish() {
-
-        List<Object[]> events = tx.execute(status -> {
-            @SuppressWarnings("unchecked")
-            List<Object[]> rows = em.createNativeQuery("""
-                        SELECT id, event_type, payload::text
-                        FROM outbox_events
-                        WHERE published = false
-                          AND retry_count < :maxRetries
-                        ORDER BY id
-                        LIMIT 50
-                    """)
-                    .setParameter("maxRetries", MAX_RETRIES)
-                    .getResultList();
-            return new ArrayList<>(rows);
-        });
-
-        if (events == null || events.isEmpty())
-            return;
-
-        for (Object[] row : events) {
-            Long id = ((Number) row[0]).longValue();
-            String type = (String) row[1];
-            String payload = (String) row[2];
-            processEvent(id, type, payload);
+        String leaseOwner = UUID.randomUUID().toString();
+        for (OutboxEvent event : outboxRepository.claimBatch(
+                BATCH_SIZE, leaseOwner, LEASE_DURATION, MAX_ATTEMPTS)) {
+            processEvent(event);
         }
     }
 
-    private void processEvent(Long id, String type, String payload) {
+    private void processEvent(OutboxEvent event) {
         try {
-            tx.executeWithoutResult(status -> {
-                dispatch(type, payload);
-
-                em.createNativeQuery("""
-                            UPDATE outbox_events
-                            SET published = true, published_at = now()
-                            WHERE id = :id
-                        """)
-                        .setParameter("id", id)
-                        .executeUpdate();
-            });
+            dispatch(event.eventType(), event.payload());
+            outboxRepository.markPublished(event);
+        } catch (PermanentOutboxException ex) {
+            recordFailure(event, ex.errorCode(), true, ex);
         } catch (Exception ex) {
-            log.error("OUTBOX_DISPATCH_FAILED id={} type={}", id, type, ex);
+            recordFailure(event, "DISPATCH_FAILED", false, ex);
+        }
+    }
 
-            try {
-                tx.executeWithoutResult(status -> em.createNativeQuery("""
-                            UPDATE outbox_events
-                            SET retry_count = retry_count + 1
-                            WHERE id = :id
-                        """)
-                        .setParameter("id", id)
-                        .executeUpdate());
-            } catch (Exception e2) {
-                log.error("Failed to increment retry_count for event id={}", id, e2);
+    private void recordFailure(OutboxEvent event, String errorCode, boolean permanent, Exception failure) {
+        try {
+            long retryDelaySeconds = retryDelaySeconds(event.attemptCount());
+            int maxAttempts = permanent ? event.attemptCount() : MAX_ATTEMPTS;
+            boolean deadLettered = outboxRepository.retryOrDeadLetter(
+                    event, errorCode, maxAttempts, retryDelaySeconds);
+            if (deadLettered) {
+                log.error("OUTBOX_EVENT_DEAD_LETTERED id={} type={} code={}",
+                        event.id(), event.eventType(), errorCode, failure);
+            } else {
+                log.warn("OUTBOX_DISPATCH_RETRY_SCHEDULED id={} type={} code={}",
+                        event.id(), event.eventType(), errorCode, failure);
             }
+        } catch (Exception stateFailure) {
+            log.error("OUTBOX_FAILURE_STATE_UPDATE_FAILED id={} type={}",
+                    event.id(), event.eventType(), stateFailure);
         }
     }
 
     private void dispatch(String type, String payload) {
-        Long userId = extractLong(payload, "userId");
-        String amount = extractString(payload, "amount");
+        JsonNode event;
+        try {
+            event = objectMapper.readTree(payload);
+        } catch (IOException ex) {
+            throw new PermanentOutboxException("INVALID_PAYLOAD", ex);
+        }
 
-        User user = userRepository.findById(userId).orElse(null);
-        if (user == null)
-            return;
+        Long userId = extractLong(event, "userId");
+        String amount = extractText(event, "amount");
+        if (userId == null || amount == null || amount.isBlank()) {
+            throw new PermanentOutboxException("INVALID_REQUIRED_FIELDS");
+        }
 
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new PermanentOutboxException("OUTBOX_USER_NOT_FOUND"));
         String email = user.getEmail();
 
         switch (type) {
             case "TOPUP_COMPLETED" -> notificationService.topupSuccess(email, user.getPhone(), amount);
             case "TRANSFER_COMPLETED" -> notificationService.transferSent(email, amount);
             case "PAYOUT_REQUESTED", "PAYOUT_COMPLETED" ->
-                    log.warn("Ignoring legacy payout notification event type={}", type);
-            default -> log.warn("Unknown event type: {}", type);
+                    throw new PermanentOutboxException("RETIRED_PAYOUT_EVENT");
+            default -> throw new PermanentOutboxException("UNKNOWN_EVENT_TYPE");
         }
     }
 
-    private Long extractLong(String json, String key) {
-        String val = extractString(json, key);
-        return val != null ? Long.valueOf(val) : null;
-    }
-
-    private String extractString(String json, String key) {
-        String search = "\"" + key + "\":";
-        int start = json.indexOf(search);
-        if (start < 0)
+    private static Long extractLong(JsonNode event, String field) {
+        JsonNode value = event.get(field);
+        if (value == null || value.isNull()) {
             return null;
-        start += search.length();
-        if (json.charAt(start) == '"') {
-            start++;
-            int end = json.indexOf('"', start);
-            return json.substring(start, end);
         }
-        int end = json.indexOf(',', start);
-        if (end < 0)
-            end = json.indexOf('}', start);
-        return json.substring(start, end).trim();
+        if (value.isIntegralNumber() && value.canConvertToLong()) {
+            return value.longValue();
+        }
+        if (value.isTextual()) {
+            try {
+                return Long.valueOf(value.textValue());
+            } catch (NumberFormatException ignored) {
+                return null;
+            }
+        }
+        return null;
+    }
+
+    private static String extractText(JsonNode event, String field) {
+        JsonNode value = event.get(field);
+        if (value == null || value.isNull()) {
+            return null;
+        }
+        return value.isTextual() || value.isNumber() ? value.asText() : null;
+    }
+
+    private static long retryDelaySeconds(int attemptCount) {
+        long base = Math.min(3600L, 5L << Math.min(attemptCount - 1, 9));
+        long min = Math.max(1, base * 80 / 100);
+        long max = Math.max(min + 1, base * 120 / 100 + 1);
+        return ThreadLocalRandom.current().nextLong(min, max);
+    }
+
+    private static final class PermanentOutboxException extends RuntimeException {
+        private final String errorCode;
+
+        private PermanentOutboxException(String errorCode) {
+            super(errorCode);
+            this.errorCode = errorCode;
+        }
+
+        private PermanentOutboxException(String errorCode, Throwable cause) {
+            super(errorCode, cause);
+            this.errorCode = errorCode;
+        }
+
+        private String errorCode() {
+            return errorCode;
+        }
     }
 }
